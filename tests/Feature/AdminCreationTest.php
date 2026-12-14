@@ -3,6 +3,7 @@
 use App\Models\Admin;
 use App\Models\Country;
 use App\Models\Gender;
+use App\Models\Rating;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -11,15 +12,17 @@ test('the user section links to admin-only creation forms', function () {
     $this->get(route('admin.users.create'))->assertRedirect(route('admin.login'));
     $this->post(route('admin.users.store'))->assertRedirect(route('admin.login'));
     $this->post(route('admin.reviews.store'))->assertRedirect(route('admin.login'));
+    $this->post(route('admin.ratings.store'))->assertRedirect(route('admin.login'));
 
     $this->actingAs(Admin::factory()->create(), 'admin')
-        ->get(route('admin.users.index'))->assertOk()->assertSee('Добавить пользователя или отзыв');
+        ->get(route('admin.users.index'))->assertOk()->assertSee('Добавить пользователя, отзыв или оценку');
     $this->get(route('admin.users.create'))->assertOk()
         ->assertSee('Новый пользователь')
-        ->assertSee('Новый отзыв');
+        ->assertSee('Новый отзыв')
+        ->assertSee('Новая оценка');
 });
 
-test('an admin creates a viewer and then submits a pending review for a selected film', function () {
+test('an admin creates a viewer and saves feedback for a selected film', function () {
     $this->actingAs(Admin::factory()->create(), 'admin');
     $gender = Gender::factory()->create();
     $country = Country::factory()->create();
@@ -64,6 +67,21 @@ test('an admin creates a viewer and then submits a pending review for a selected
     $this->get(route('admin.films.reviews.index', $film))->assertOk()
         ->assertSee('Ого, норм фильм!')
         ->assertSee('Одобрить');
+
+    foreach ([1, 10] as $ball) {
+        $this->post(route('admin.ratings.store'), [
+            'film_id' => $film->id,
+            'user_id' => $viewer->id,
+            'ball' => $ball,
+        ])->assertRedirect(route('admin.films.ratings.index', $film));
+
+        $rating = Rating::sole();
+        expect($rating->film->is($film))->toBeTrue()
+            ->and($rating->user->is($viewer))->toBeTrue()
+            ->and($rating->ball)->toBe($ball);
+    }
+
+    $this->get(route('admin.films.ratings.index', $film))->assertOk()->assertSee('Оценка 10');
 });
 
 test('duplicate emails and archived review selections are rejected', function () {
@@ -86,6 +104,14 @@ test('duplicate emails and archived review selections are rejected', function ()
         ->assertSessionMissing('_old_input.password');
     $this->assertDatabaseCount('users', 1);
 
+    foreach ([0, 11, 5.5] as $invalidBall) {
+        $this->from(route('admin.users.create'))->post(route('admin.ratings.store'), [
+            'film_id' => $film->id,
+            'user_id' => $viewer->id,
+            'ball' => $invalidBall,
+        ])->assertSessionHasErrors('ball', null, 'rating');
+    }
+
     $viewer->delete();
     $film->delete();
 
@@ -96,4 +122,12 @@ test('duplicate emails and archived review selections are rejected', function ()
     ])->assertRedirect(route('admin.users.create'))
         ->assertSessionHasErrors(['film_id', 'user_id'], null, 'review');
     $this->assertDatabaseCount('reviews', 0);
+
+    $this->from(route('admin.users.create'))->post(route('admin.ratings.store'), [
+        'film_id' => $film->id,
+        'user_id' => $viewer->id,
+        'ball' => 7,
+    ])->assertRedirect(route('admin.users.create'))
+        ->assertSessionHasErrors(['film_id', 'user_id'], null, 'rating');
+    $this->assertDatabaseCount('ratings', 0);
 });

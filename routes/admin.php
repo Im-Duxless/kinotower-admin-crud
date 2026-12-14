@@ -40,6 +40,7 @@ Route::middleware('auth:admin')->group(function () {
     Route::delete('reviews/{review}', [ReviewFilmController::class, 'destroy'])->name('reviews.destroy');
 
     Route::get('ratings', [RatingFilmController::class, 'index'])->name('ratings.index');
+    Route::post('ratings', [RatingFilmController::class, 'store'])->name('ratings.store');
     Route::get('films/{film}/ratings', [RatingFilmController::class, 'index'])->name('films.ratings.index');
     Route::delete('ratings/{rating}', [RatingFilmController::class, 'destroy'])->name('ratings.destroy');
 });

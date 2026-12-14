@@ -1,9 +1,9 @@
 @extends('layouts.admin')
-@section('title', 'Добавление пользователя или отзыва')
+@section('title', 'Добавление записей')
 
 @section('content')
     <div class="page-head">
-        <h1 class="heading">Добавление пользователя или отзыва</h1>
+        <h1 class="heading">Добавление записей</h1>
         <a class="text-link" href="{{ route('admin.users.index') }}">← К пользователям</a>
     </div>
 
@@ -81,37 +81,7 @@
             @else
                 <form method="post" action="{{ route('admin.reviews.store') }}">
                     @csrf
-                    <div class="field">
-                        <label for="film_id">Фильм</label>
-                        <select class="input" id="film_id" name="film_id" required
-                            @error('film_id', 'review') aria-invalid="true" aria-describedby="film-error" @enderror>
-                            <option value="">Выберите фильм</option>
-                            @foreach ($films as $film)
-                                <option value="{{ $film->id }}" @selected(old('film_id') == $film->id)>
-                                    {{ $film->name }} ({{ $film->year_of_issue }})
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('film_id', 'review')
-                            <p class="field-error" id="film-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="field">
-                        <label for="user_id">Пользователь</label>
-                        <select class="input" id="user_id" name="user_id" required
-                            @error('user_id', 'review') aria-invalid="true" aria-describedby="user-error" @enderror>
-                            <option value="">Выберите пользователя</option>
-                            @foreach ($viewers as $viewer)
-                                <option value="{{ $viewer->id }}" @selected(old('user_id', session('new_viewer_id')) == $viewer->id)>
-                                    {{ $viewer->fio }} · {{ $viewer->email }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('user_id', 'review')
-                            <p class="field-error" id="user-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @include('admin.partials.feedback-target', ['bag' => 'review'])
 
                     <div class="field">
                         <label for="message">Текст отзыва</label>
@@ -123,6 +93,38 @@
                     </div>
 
                     <button class="btn" type="submit">Добавить отзыв</button>
+                </form>
+            @endif
+        </section>
+
+        <section class="form-card" id="rating-form" aria-labelledby="rating-heading">
+            <h2 id="rating-heading">Новая оценка</h2>
+
+            @if ($films->isEmpty() || $viewers->isEmpty())
+                <p>Для оценки нужен фильм и активный пользователь.</p>
+                @if ($films->isEmpty())
+                    <a class="text-link" href="{{ route('admin.films.create') }}">Добавить фильм</a>
+                @endif
+            @else
+                <form method="post" action="{{ route('admin.ratings.store') }}">
+                    @csrf
+                    @include('admin.partials.feedback-target', ['bag' => 'rating'])
+
+                    <div class="field">
+                        <label for="rating-ball">Оценка от 1 до 10</label>
+                        <select class="input" id="rating-ball" name="ball" required
+                            @error('ball', 'rating') aria-invalid="true" aria-describedby="rating-ball-error" @enderror>
+                            <option value="">Выберите оценку</option>
+                            @foreach (range(1, 10) as $ball)
+                                <option value="{{ $ball }}" @selected(old('ball') == $ball)>{{ $ball }}</option>
+                            @endforeach
+                        </select>
+                        @error('ball', 'rating')
+                            <p class="field-error" id="rating-ball-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button class="btn" type="submit">Сохранить оценку</button>
                 </form>
             @endif
         </section>

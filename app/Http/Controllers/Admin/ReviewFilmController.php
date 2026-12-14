@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Film;
 use App\Models\Review;
-use App\Models\User;
+use App\Support\FilmFeedbackTarget;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ReviewFilmController extends Controller
@@ -40,19 +39,7 @@ class ReviewFilmController extends Controller
         ]);
 
         $film = DB::transaction(function () use ($data) {
-            $film = Film::lockForUpdate()->find($data['film_id']);
-            $user = User::lockForUpdate()->find($data['user_id']);
-
-            $errors = [];
-            if (! $film) {
-                $errors['film_id'] = 'Выберите фильм из действующего каталога.';
-            }
-            if (! $user) {
-                $errors['user_id'] = 'Выберите активного пользователя.';
-            }
-            if ($errors) {
-                throw ValidationException::withMessages($errors)->errorBag('review');
-            }
+            [$film, $user] = FilmFeedbackTarget::lock($data['film_id'], $data['user_id'], 'review');
 
             $film->reviews()->create([
                 'user_id' => $user->id,
