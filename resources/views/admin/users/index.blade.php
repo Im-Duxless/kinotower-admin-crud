@@ -6,6 +6,7 @@
             <div class="eyebrow">Аккаунты</div>
             <h1 class="heading">Пользователи</h1>
             <p class="subheading">Активные аккаунты и возможность восстановить удалённые.</p>
+            <a class="subtle-action" href="{{ route('admin.users.create') }}">+ Добавить пользователя или отзыв</a>
         </div>
         <nav class="actions" aria-label="Статус аккаунта"><a class="btn {{ request()->boolean('deleted') ? 'secondary' : '' }}"
                 href="{{ route('admin.users.index') }}"

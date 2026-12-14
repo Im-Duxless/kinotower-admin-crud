@@ -28,10 +28,13 @@ Route::middleware('auth:admin')->group(function () {
         ->scoped(['category' => 'id']);
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::patch('users/{id}/restore', [UserController::class, 'restore'])->whereNumber('id')->name('users.restore');
 
     Route::get('reviews', [ReviewFilmController::class, 'index'])->name('reviews.index');
+    Route::post('reviews', [ReviewFilmController::class, 'store'])->name('reviews.store');
     Route::get('films/{film}/reviews', [ReviewFilmController::class, 'index'])->name('films.reviews.index');
     Route::patch('reviews/{review}/approved', [ReviewFilmController::class, 'approved'])->name('reviews.approved');
     Route::delete('reviews/{review}', [ReviewFilmController::class, 'destroy'])->name('reviews.destroy');
