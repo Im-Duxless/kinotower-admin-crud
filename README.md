@@ -43,6 +43,22 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Для обновления развёрнутой копии выполните `git pull --ff-only` и `php artisan migrate`. Миграция года выпуска сохраняет существующие фильмы и позволяет указать годы начиная с 1888.
 
+## REST API и Postman
+
+API доступен по префиксу `/api/v1`. Каталог, справочники, одобренные отзывы к фильму, регистрация и вход доступны без токена. Для профиля, отзывов и оценок передайте токен из ответа на регистрацию или вход в заголовке `Authorization: Bearer <token>`.
+
+API принимает оценки от 1 до 5 и преобразует их в шкалу админки от 1 до 10 при сохранении. При чтении баллы переводятся в шкалу API с минимумом 1. Повторная оценка того же фильма возвращает `401` и `Score exist`.
+
+Импортируйте [коллекцию Kinotower](postman/Kinotower.postman_collection.json) в Postman. Укажите `baseUrl` без `/api/v1` и запустите коллекцию целиком после `php artisan migrate --seed`. Для Open Server Panel по умолчанию задан `http://kinotower-admin.test`. Сценарий регистрирует отдельного зрителя, выполняет запросы по порядку и в конце удаляет этот аккаунт.
+
+Коллекцию также можно запустить из терминала:
+
+```bash
+npx newman run postman/Kinotower.postman_collection.json --env-var baseUrl=http://127.0.0.1:8000 --bail
+```
+
+Pest-тесты API запускаются командой `php artisan test tests/Feature/Api/V1`.
+
 ## Проверки
 
 Выполните `php artisan test`. Тесты используют SQLite в памяти, поэтому для них нужен `pdo_sqlite`. Для просмотра маршрутов админки выполните `php artisan route:list --path=admin`.
